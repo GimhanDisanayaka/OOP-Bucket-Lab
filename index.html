@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>OOP Bucket Lab — Sort the Pillars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#060B14;
+    --bg-panel:#0D1524;
+    --bg-panel-2:#101B30;
+    --line:#1D2A44;
+    --text-main:#E6EDF7;
+    --text-dim:#7C8AA5;
+    --inherit:#4ADE80;
+    --inherit-dim:#1c3d2b;
+    --poly:#C084FC;
+    --poly-dim:#33234a;
+    --abstract:#38BDF8;
+    --abstract-dim:#123246;
+    --encap:#FBBF24;
+    --encap-dim:#40330f;
+    --danger:#F87171;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;overflow:hidden;height:100%;}
+  body{
+    background:var(--bg-deep);
+    color:var(--text-main);
+    font-family:'JetBrains Mono',monospace;
+    -webkit-user-select:none;user-select:none;
+    touch-action:none;
+  }
+  .bg-grid{
+    position:fixed;inset:0;z-index:0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:42px 42px;
+    opacity:.25;
+    animation:driftGrid 40s linear infinite;
+  }
+  @keyframes driftGrid{ from{background-position:0 0;} to{background-position:420px 420px;} }
+  .bg-glow{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(600px 400px at 12% 8%, rgba(56,189,248,.12), transparent 60%),
+      radial-gradient(500px 400px at 88% 92%, rgba(192,132,252,.12), transparent 60%),
+      radial-gradient(500px 350px at 90% 10%, rgba(74,222,128,.08), transparent 60%);
+  }
+
+  #app{position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;}
+
+  /* HUD */
+  #hud{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 14px;
+    background:linear-gradient(180deg, rgba(13,21,36,.95), rgba(13,21,36,.7));
+    border-bottom:1px solid var(--line);
+    font-size:12px;flex-wrap:wrap;
+  }
+  #hud .brand{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:.2px;color:var(--text-main);margin-right:auto;
+    display:flex;align-items:center;gap:6px;
+  }
+  #hud .brand .brk{color:var(--abstract);}
+  .pill{
+    background:var(--bg-panel-2);border:1px solid var(--line);
+    border-radius:20px;padding:5px 12px;color:var(--text-dim);
+    display:flex;align-items:center;gap:6px;
+  }
+  .pill b{color:var(--text-main);font-weight:700;}
+  .pill.timer b{color:var(--encap);font-variant-numeric:tabular-nums;}
+  .pill.score b{color:var(--inherit);}
+  .pill.level b{color:var(--poly);}
+  #cheatBtn{
+    background:var(--bg-panel-2);border:1px solid var(--line);color:var(--text-dim);
+    border-radius:20px;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:12px;
+    transition:.15s;
+  }
+  #cheatBtn:hover{border-color:var(--abstract);color:var(--text-main);}
+
+  /* GAME AREA */
+  #game-wrap{position:relative;flex:1;overflow:hidden;}
+  #game-area{position:absolute;inset:0;}
+  #fx-canvas{position:absolute;inset:0;pointer-events:none;}
+
+  .card{
+    position:absolute;width:186px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 6px 18px rgba(0,0,0,.45);
+    cursor:grab;
+    touch-action:none;
+    transform:translate(-50%,-50%);
+    transition:box-shadow .15s, border-color .15s;
+    will-change:transform,left,top;
+  }
+  .card:active{cursor:grabbing;}
+  .card.dragging{
+    box-shadow:0 14px 34px rgba(0,0,0,.6);
+    z-index:50;
+    border-color:var(--text-main);
+  }
+  .card .bar{
+    display:flex;align-items:center;gap:5px;
+    padding:6px 9px;border-bottom:1px solid var(--line);
+    background:var(--bg-panel-2);border-radius:10px 10px 0 0;
+  }
+  .card .dot{width:7px;height:7px;border-radius:50%;}
+  .card .dot:nth-child(1){background:#F87171;}
+  .card .dot:nth-child(2){background:#FBBF24;}
+  .card .dot:nth-child(3){background:#4ADE80;}
+  .card .tag{margin-left:auto;font-size:9px;color:var(--text-dim);letter-spacing:.5px;}
+  .card .code{
+    padding:11px 10px 13px;font-size:11.5px;line-height:1.5;color:var(--text-main);
+    word-break:break-word;
+  }
+  .card .cursor{display:inline-block;width:6px;height:12px;background:var(--abstract);
+    animation:blink 1s step-end infinite;vertical-align:middle;margin-left:2px;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .card.shake{animation:shakeCard .4s;}
+  @keyframes shakeCard{
+    10%,90%{transform:translate(-50%,-50%) translateX(-2px);}
+    20%,80%{transform:translate(-50%,-50%) translateX(4px);}
+    30%,50%,70%{transform:translate(-50%,-50%) translateX(-8px);}
+    40%,60%{transform:translate(-50%,-50%) translateX(8px);}
+  }
+
+  .toast{
+    position:absolute;transform:translate(-50%,-100%);
+    padding:6px 10px;border-radius:8px;font-size:11px;
+    max-width:220px;text-align:center;line-height:1.4;
+    pointer-events:none;opacity:0;z-index:60;
+    animation:toastPop 1.9s ease forwards;
+  }
+  .toast.good{background:rgba(74,222,128,.14);border:1px solid var(--inherit);color:#c9f9d8;}
+  .toast.bad{background:rgba(248,113,113,.14);border:1px solid var(--danger);color:#ffd9d9;}
+  @keyframes toastPop{
+    0%{opacity:0;transform:translate(-50%,-90%) scale(.9);}
+    12%{opacity:1;transform:translate(-50%,-115%) scale(1);}
+    80%{opacity:1;}
+    100%{opacity:0;transform:translate(-50%,-135%) scale(.95);}
+  }
+
+  /* BUCKETS */
+  #buckets{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+    padding:10px;background:linear-gradient(0deg, rgba(6,11,20,1), rgba(6,11,20,.85));
+    border-top:1px solid var(--line);
+  }
+  .bucket{
+    position:relative;border-radius:12px;padding:10px 6px 12px;
+    text-align:center;border:1.5px dashed var(--line);
+    background:var(--bg-panel);
+    transition:transform .12s, box-shadow .15s, border-color .15s, background .15s;
+  }
+  .bucket .icon{font-size:20px;display:block;margin-bottom:3px;}
+  .bucket .name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11.5px;}
+  .bucket .sub{font-size:8.5px;color:var(--text-dim);margin-top:1px;letter-spacing:.3px;}
+  .bucket[data-c="inheritance"]{--c:var(--inherit);--cd:var(--inherit-dim);}
+  .bucket[data-c="polymorphism"]{--c:var(--poly);--cd:var(--poly-dim);}
+  .bucket[data-c="abstraction"]{--c:var(--abstract);--cd:var(--abstract-dim);}
+  .bucket[data-c="encapsulation"]{--c:var(--encap);--cd:var(--encap-dim);}
+  .bucket .name{color:var(--c);}
+  .bucket.hover{
+    border-color:var(--c);background:var(--cd);
+    box-shadow:0 0 0 3px var(--cd), 0 0 20px var(--c);
+    transform:translateY(-2px) scale(1.03);
+  }
+  .bucket.correct{animation:pulseGood .5s;}
+  .bucket.wrong{animation:pulseBad .45s;}
+  @keyframes pulseGood{0%{box-shadow:0 0 0 0 var(--c);}100%{box-shadow:0 0 0 14px transparent;}}
+  @keyframes pulseBad{
+    0%,100%{background:var(--bg-panel);}
+    30%{background:rgba(248,113,113,.25);border-color:var(--danger);}
+  }
+
+  /* MODALS */
+  .modal-layer{
+    position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+    background:rgba(4,7,13,.82);backdrop-filter:blur(3px);
+    padding:20px;
+  }
+  .modal-layer.hidden{display:none;}
+  .modal{
+    background:var(--bg-panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 22px;max-width:420px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+    max-height:88vh;overflow-y:auto;
+  }
+  .modal h1{
+    font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 4px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .modal h1 .brk{color:var(--abstract);}
+  .modal p.lead{color:var(--text-dim);font-size:12.5px;line-height:1.6;margin:0 0 16px;}
+  .rule{
+    display:flex;gap:9px;align-items:flex-start;margin-bottom:9px;
+    background:var(--bg-panel-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+  }
+  .rule .sw{width:9px;height:9px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+  .rule b{font-family:'Space Grotesk',sans-serif;font-size:12.5px;display:block;}
+  .rule span{font-size:11px;color:var(--text-dim);line-height:1.45;}
+  .cta{
+    margin-top:16px;width:100%;padding:12px;border:none;border-radius:10px;
+    background:linear-gradient(135deg,var(--abstract),var(--poly));
+    color:#06131e;font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:14px;
+    cursor:pointer;letter-spacing:.3px;transition:transform .12s, filter .12s;
+  }
+  .cta:hover{filter:brightness(1.08);transform:translateY(-1px);}
+  .cta.ghost{
+    background:transparent;border:1px solid var(--line);color:var(--text-main);margin-top:8px;
+  }
+  .statbox{display:flex;gap:8px;margin:14px 0;}
+  .statbox .s{flex:1;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 8px;text-align:center;}
+  .statbox .s b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;}
+  .statbox .s span{font-size:9.5px;color:var(--text-dim);letter-spacing:.4px;}
+  #missList{margin:10px 0 4px;}
+  #missList .mrow{font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;
+    padding:5px 2px;border-bottom:1px dashed var(--line);}
+  #missList .mrow b{color:var(--text-main);}
+
+  @media (max-width:480px){
+    .card{width:150px;}
+    .card .code{font-size:10.5px;padding:9px 8px 11px;}
+    .bucket .icon{font-size:16px;}
+    .bucket .name{font-size:9.5px;}
+    .bucket .sub{display:none;}
+    #hud{font-size:10.5px;padding:8px 10px;}
+    .pill{padding:4px 9px;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<div id="app">
+  <div id="hud">
+    <div class="brand"><span class="brk">&lt;</span>OOP Bucket Lab<span class="brk">/&gt;</span></div>
+    <div class="pill score">SCORE <b id="scoreVal">0</b></div>
+    <div class="pill level">LV <b id="levelVal">1</b></div>
+    <div class="pill timer">⏱ <b id="timeVal">90</b>s</div>
+    <button id="cheatBtn">📋 Cheat Sheet</button>
+  </div>
+
+  <div id="game-wrap">
+    <div id="game-area"></div>
+    <canvas id="fx-canvas"></canvas>
+  </div>
+
+  <div id="buckets">
+    <div class="bucket" data-c="inheritance">
+      <span class="icon">🧬</span>
+      <div class="name">Inheritance</div>
+      <div class="sub">reuses parent class</div>
+    </div>
+    <div class="bucket" data-c="polymorphism">
+      <span class="icon">🎭</span>
+      <div class="name">Polymorphism</div>
+      <div class="sub">many forms, one call</div>
+    </div>
+    <div class="bucket" data-c="abstraction">
+      <span class="icon">🗺️</span>
+      <div class="name">Abstraction</div>
+      <div class="sub">hides complexity</div>
+    </div>
+    <div class="bucket" data-c="encapsulation">
+      <span class="icon">🔒</span>
+      <div class="name">Encapsulation</div>
+      <div class="sub">bundles + protects data</div>
+    </div>
+  </div>
+</div>
+
+<!-- START MODAL -->
+<div id="startModal" class="modal-layer">
+  <div class="modal">
+    <h1><span class="brk">{</span>OOP Bucket Lab<span class="brk">}</span></h1>
+    <p class="lead">Code cards drift down from the top. Drag each one into the bucket for the OOP pillar it demonstrates — before it hits the floor.</p>
+
+    <div class="rule"><div class="sw" style="background:var(--inherit)"></div>
+      <div><b>Inheritance</b><span>A class reuses and extends another class's code.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--poly)"></div>
+      <div><b>Polymorphism</b><span>The same method call behaves differently depending on the object.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--abstract)"></div>
+      <div><b>Abstraction</b><span>Only essential features are exposed; internal detail is hidden.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--encap)"></div>
+      <div><b>Encapsulation</b><span>Data is bundled with methods and guarded from outside access.</span></div></div>
+
+    <button class="cta" id="startBtn">▶ Start Round (90s)</button>
+  </div>
+</div>
+
+<!-- END MODAL -->
+<div id="endModal" class="modal-layer hidden">
+  <div class="modal">
+    <h1><span class="brk">//</span> Round Report</h1>
+    <p class="lead" id="endLead">Here's how your sorting held up.</p>
+    <div class="statbox">
+      <div class="s"><b id="finalScore">0</b><span>SCORE</span></div>
+      <div class="s"><b id="finalAcc">0%</b><span>ACCURACY</span></div>
+      <div class="s"><b id="finalLevel">1</b><span>LEVEL REACHED</span></div>
+    </div>
+    <div id="missWrap">
+      <b style="font-size:11.5px;font-family:'Space Grotesk',sans-serif;">Review these pillars:</b>
+      <div id="missList"></div>
+    </div>
+    <button class="cta" id="restartBtn">↻ Play Again</button>
+    <button class="cta ghost" id="cheatFromEnd">📋 Open Cheat Sheet</button>
+  </div>
+</div>
+
+<!-- CHEAT SHEET MODAL -->
+<div id="cheatModal" class="modal-layer hidden">
+  <div class="modal">
+    <h1><span class="brk">/*</span> Cheat Sheet <span class="brk">*/</span></h1>
+    <div class="rule"><div class="sw" style="background:var(--inherit)"></div>
+      <div><b>Inheritance</b><span>class Dog extends Animal — a subclass inherits fields & methods from a parent class, then adds or overrides its own.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--poly)"></div>
+      <div><b>Polymorphism</b><span>Animal a = new Dog(); a.speak() — calling the same method name on different subclasses runs different behavior.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--abstract)"></div>
+      <div><b>Abstraction</b><span>abstract class Shape { abstract area(); } — you define *what* must be done, hiding *how* each shape does it.</span></div></div>
+    <div class="rule"><div class="sw" style="background:var(--encap)"></div>
+      <div><b>Encapsulation</b><span>private balance; getBalance() — internal state is hidden behind controlled public methods.</span></div></div>
+    <button class="cta ghost" id="closeCheat">Close</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- DATA ---------------- */
+  const CONCEPTS = {
+    inheritance:{
+      label:"Inheritance", icon:"🧬", color:getVar('--inherit'),
+      why:"Inheritance — a subclass reuses & extends a parent class."
+    },
+    polymorphism:{
+      label:"Polymorphism", icon:"🎭", color:getVar('--poly'),
+      why:"Polymorphism — same call, different behavior per object."
+    },
+    abstraction:{
+      label:"Abstraction", icon:"🗺️", color:getVar('--abstract'),
+      why:"Abstraction — essential features exposed, detail hidden."
+    },
+    encapsulation:{
+      label:"Encapsulation", icon:"🔒", color:getVar('--encap'),
+      why:"Encapsulation — data bundled and guarded by methods."
+    }
+  };
+  function getVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#fff'; }
+
+  const DECK = [
+    {c:"inheritance", code:"class Dog extends Animal { }"},
+    {c:"inheritance", code:"class Car extends Vehicle { }"},
+    {c:"inheritance", code:"class SavingsAccount\\n  extends BankAccount"},
+    {c:"inheritance", code:"// subclass reuses\\n// parent's fields"},
+    {c:"inheritance", code:"class Manager extends Employee"},
+    {c:"polymorphism", code:"Animal a = new Dog();\\na.speak();"},
+    {c:"polymorphism", code:"draw() renders differently\\nfor Circle vs Square"},
+    {c:"polymorphism", code:"cat.speak() → \"Meow\"\\ndog.speak() → \"Woof\""},
+    {c:"polymorphism", code:"same method name,\\ndifferent behavior"},
+    {c:"polymorphism", code:"@Override\\nvoid area() { ... }"},
+    {c:"abstraction", code:"abstract class Shape {\\n  abstract area();\\n}"},
+    {c:"abstraction", code:"interface Drawable {\\n  void draw();\\n}"},
+    {c:"abstraction", code:"driving a car without\\nknowing engine internals"},
+    {c:"abstraction", code:"hides implementation,\\nshows essentials only"},
+    {c:"abstraction", code:"remote control button\\nhides the circuitry"},
+    {c:"encapsulation", code:"private balance;\\ngetBalance()"},
+    {c:"encapsulation", code:"fields private, accessed\\nvia getters/setters"},
+    {c:"encapsulation", code:"class BankAccount hides\\nits internal data"},
+    {c:"encapsulation", code:"a capsule protects\\nthe medicine inside"},
+    {c:"encapsulation", code:"class Car { private engine; }"}
+  ];
+
+  /* ---------------- STATE ---------------- */
+  let running=false, score=0, level=1, timeLeft=90, spawned=0, correctCount=0;
+  const missCounts={inheritance:0,polymorphism:0,abstraction:0,encapsulation:0};
+  let spawnTimer=null, tickTimer=null, levelTimer=null;
+  let cards=[]; // {id, el, x, y, vy, c, dragging, offX, offY}
+  let cardSeq=0;
+  let deckPool=[];
+
+  const gameArea=document.getElementById('game-area');
+  const fxCanvas=document.getElementById('fx-canvas');
+  const ctx=fxCanvas.getContext('2d');
+  const buckets=[...document.querySelectorAll('.bucket')];
+  const scoreVal=document.getElementById('scoreVal');
+  const levelVal=document.getElementById('levelVal');
+  const timeVal=document.getElementById('timeVal');
+
+  function resizeCanvas(){
+    const r=gameArea.getBoundingClientRect();
+    fxCanvas.width=r.width; fxCanvas.height=r.height;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function freshPool(){
+    deckPool=[...DECK].sort(()=>Math.random()-0.5);
+  }
+
+  /* ---------------- CARD SPAWN ---------------- */
+  function spawnCard(){
+    if(!running) return;
+    if(deckPool.length===0) freshPool();
+    const item=deckPool.pop();
+    const area=gameArea.getBoundingClientRect();
+    const x=40+Math.random()*(area.width-80);
+
+    const el=document.createElement('div');
+    el.className='card';
+    el.style.left=x+'px';
+    el.style.top='-60px';
+    el.innerHTML=`
+      <div class="bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="tag">${item.c.slice(0,4)}.js</span>
+      </div>
+      <div class="code">${item.code.replace(/\\n/g,'<br>')}<span class="cursor"></span></div>
+    `;
+    gameArea.appendChild(el);
+
+    const card={
+      id:++cardSeq, el, x, y:-60,
+      vy: 0.35 + level*0.09 + Math.random()*0.15,
+      c:item.c, dragging:false, offX:0, offY:0
+    };
+    cards.push(card);
+    spawned++;
+
+    bindDrag(card);
+  }
+
+  /* ---------------- DRAG (pointer events, mouse+touch) ---------------- */
+  function bindDrag(card){
+    const el=card.el;
+    el.addEventListener('pointerdown', (e)=>{
+      if(!running) return;
+      card.dragging=true;
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+      const rect=gameArea.getBoundingClientRect();
+      card.offX=(e.clientX-rect.left)-card.x;
+      card.offY=(e.clientY-rect.top)-card.y;
+      highlightBuckets(true);
+    });
+    el.addEventListener('pointermove', (e)=>{
+      if(!card.dragging) return;
+      const rect=gameArea.getBoundingClientRect();
+      card.x=(e.clientX-rect.left)-card.offX;
+      card.y=(e.clientY-rect.top)-card.offY;
+      el.style.left=card.x+'px';
+      el.style.top=card.y+'px';
+      updateBucketHover(e.clientX, e.clientY);
+    });
+    const release=(e)=>{
+      if(!card.dragging) return;
+      card.dragging=false;
+      el.classList.remove('dragging');
+      highlightBuckets(false);
+      const target=bucketAtPoint(e.clientX, e.clientY);
+      if(target){
+        evaluateDrop(card, target);
+      }
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+  }
+
+  function bucketAtPoint(clientX, clientY){
+    for(const b of buckets){
+      const r=b.getBoundingClientRect();
+      if(clientX>=r.left && clientX<=r.right && clientY>=r.top && clientY<=r.bottom) return b;
+    }
+    return null;
+  }
+  function updateBucketHover(clientX, clientY){
+    const hit=bucketAtPoint(clientX, clientY);
+    buckets.forEach(b=>b.classList.toggle('hover', b===hit));
+  }
+  function highlightBuckets(on){
+    if(!on) buckets.forEach(b=>b.classList.remove('hover'));
+  }
+
+  /* ---------------- EVALUATE ---------------- */
+  function evaluateDrop(card, bucketEl){
+    const chosen=bucketEl.dataset.c;
+    const correct=chosen===card.c;
+    const rect=gameArea.getBoundingClientRect();
+    const bRect=bucketEl.getBoundingClientRect();
+    const toastX=bRect.left-rect.left+bRect.width/2;
+    const toastY=bRect.top-rect.top;
+
+    if(correct){
+      score+=10+level*2;
+      correctCount++;
+      bucketEl.classList.add('correct');
+      setTimeout(()=>bucketEl.classList.remove('correct'),500);
+      burstParticles(toastX, toastY, CONCEPTS[card.c].color);
+      showToast(toastX, toastY, 'good', "✓ "+CONCEPTS[card.c].why);
+    }else{
+      score=Math.max(0, score-3);
+      missCounts[card.c]++;
+      bucketEl.classList.add('wrong');
+      setTimeout(()=>bucketEl.classList.remove('wrong'),450);
+      showToast(toastX, toastY, 'bad', "✗ That's actually " + CONCEPTS[card.c].label + " — " + CONCEPTS[card.c].why.split('—')[1]);
+    }
+    scoreVal.textContent=score;
+    removeCard(card);
+  }
+
+  function removeCard(card){
+    card.el.remove();
+    cards=cards.filter(c=>c.id!==card.id);
+  }
+
+  function showToast(x,y,kind,text){
+    const t=document.createElement('div');
+    t.className='toast '+kind;
+    t.style.left=x+'px';
+    t.style.top=Math.max(20,y)+'px';
+    t.textContent=text;
+    gameArea.appendChild(t);
+    setTimeout(()=>t.remove(),1900);
+  }
+
+  /* ---------------- PARTICLES ---------------- */
+  let particles=[];
+  function burstParticles(x,y,color){
+    for(let i=0;i<22;i++){
+      const ang=Math.random()*Math.PI*2;
+      const speed=1.5+Math.random()*3.5;
+      particles.push({
+        x,y,
+        vx:Math.cos(ang)*speed, vy:Math.sin(ang)*speed - 1,
+        life:1, color, size:2+Math.random()*3
+      });
+    }
+  }
+  function stepParticles(){
+    ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.06; p.life-=0.02;
+      ctx.globalAlpha=Math.max(p.life,0);
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    particles=particles.filter(p=>p.life>0);
+  }
+
+  /* ---------------- MAIN LOOP ---------------- */
+  function loop(){
+    if(running){
+      const area=gameArea.getBoundingClientRect();
+      cards.forEach(card=>{
+        if(card.dragging) return;
+        card.y+=card.vy;
+        card.el.style.top=card.y+'px';
+        if(card.y > area.height+60){
+          // missed
+          missCounts[card.c]++;
+          removeCard(card);
+        }
+      });
+    }
+    stepParticles();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- DIFFICULTY / TIMERS ---------------- */
+  function startSpawning(){
+    clearInterval(spawnTimer);
+    const rate=Math.max(650, 1600-level*140);
+    spawnTimer=setInterval(spawnCard, rate);
+  }
+  function startLevels(){
+    clearInterval(levelTimer);
+    levelTimer=setInterval(()=>{
+      level++;
+      levelVal.textContent=level;
+      startSpawning();
+    }, 15000);
+  }
+  function startTicking(){
+    clearInterval(tickTimer);
+    tickTimer=setInterval(()=>{
+      timeLeft--;
+      timeVal.textContent=timeLeft;
+      if(timeLeft<=0) endGame();
+    },1000);
+  }
+
+  /* ---------------- GAME FLOW ---------------- */
+  function resetState(){
+    score=0; level=1; timeLeft=90; spawned=0; correctCount=0;
+    Object.keys(missCounts).forEach(k=>missCounts[k]=0);
+    cards.forEach(c=>c.el.remove()); cards=[];
+    particles=[];
+    scoreVal.textContent=0; levelVal.textContent=1; timeVal.textContent=90;
+    freshPool();
+  }
+  function startGame(){
+    resetState();
+    running=true;
+    resizeCanvas();
+    startSpawning();
+    startLevels();
+    startTicking();
+  }
+  function endGame(){
+    running=false;
+    clearInterval(spawnTimer); clearInterval(levelTimer); clearInterval(tickTimer);
+    const total=Math.max(1, correctCount + Object.values(missCounts).reduce((a,b)=>a+b,0));
+    const acc=Math.round((correctCount/total)*100);
+    document.getElementById('finalScore').textContent=score;
+    document.getElementById('finalAcc').textContent=acc+'%';
+    document.getElementById('finalLevel').textContent=level;
+
+    const missList=document.getElementById('missList');
+    missList.innerHTML='';
+    const sorted=Object.entries(missCounts).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v>0);
+    if(sorted.length===0){
+      missList.innerHTML='<div class="mrow"><span>Perfect — no misses 🎉</span></div>';
+    }else{
+      sorted.forEach(([k,v])=>{
+        const row=document.createElement('div');
+        row.className='mrow';
+        row.innerHTML=`<span>${CONCEPTS[k].icon} ${CONCEPTS[k].label}</span><b>${v} missed</b>`;
+        missList.appendChild(row);
+      });
+    }
+    document.getElementById('endModal').classList.remove('hidden');
+  }
+
+  /* ---------------- UI WIRING ---------------- */
+  document.getElementById('startBtn').addEventListener('click', ()=>{
+    document.getElementById('startModal').classList.add('hidden');
+    startGame();
+  });
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    document.getElementById('endModal').classList.add('hidden');
+    startGame();
+  });
+  document.getElementById('cheatBtn').addEventListener('click', ()=>{
+    document.getElementById('cheatModal').classList.remove('hidden');
+  });
+  document.getElementById('cheatFromEnd').addEventListener('click', ()=>{
+    document.getElementById('cheatModal').classList.remove('hidden');
+  });
+  document.getElementById('closeCheat').addEventListener('click', ()=>{
+    document.getElementById('cheatModal').classList.add('hidden');
+  });
+
+  window.addEventListener('load', resizeCanvas);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
